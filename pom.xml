@@ -3,10 +3,10 @@
   <parent>
     <groupId>com.fathzer</groupId>
     <artifactId>parent-pom</artifactId>
-    <version>1.1.0</version>
+    <version>1.1.2</version>
   </parent>
   <artifactId>sync4j-config</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.2</version>
 
   <name>sync4j-config</name>
   <description>Reads the description of sync4j synchronizations from a JSON configuration</description>
@@ -31,12 +31,12 @@
     <dependency>
       <groupId>com.fathzer</groupId>
       <artifactId>sync4j</artifactId>
-      <version>0.0.2</version>
+      <version>0.0.3</version>
     </dependency>
     <dependency>
       <groupId>com.fathzer</groupId>
       <artifactId>plugin-loader</artifactId>
-      <version>0.0.3</version>
+      <version>0.0.4</version>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>

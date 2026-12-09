@@ -30,11 +30,23 @@ public final class TestJars {
      * @throws IOException if the sources can't be compiled or the jar can't be written
      */
     public static void build(Path jar, Map<String, String> sources, Map<String, List<String>> services) throws IOException {
+        build(jar, sources, services, List.of());
+    }
+
+    /**
+     * Builds a jar whose classes use the classes of other jars.
+     * @param jar the jar file to create
+     * @param sources the sources of the classes (class name -> java source)
+     * @param services the services (full name of the interface -> names of the implementation classes)
+     * @param classpath the jars that the sources need to be compiled (they are not copied in the jar)
+     * @throws IOException if the sources can't be compiled or the jar can't be written
+     */
+    public static void build(Path jar, Map<String, String> sources, Map<String, List<String>> services, List<Path> classpath) throws IOException {
         final Path work = Files.createTempDirectory(jar.getParent(), "build");
         try {
             final Path src = Files.createDirectory(work.resolve("src"));
             final Path classes = Files.createDirectory(work.resolve("classes"));
-            final java.util.ArrayList<String> args = new java.util.ArrayList<>(List.of("-d", classes.toString(), "-cp", System.getProperty("java.class.path")));
+            final java.util.ArrayList<String> args = new java.util.ArrayList<>(List.of("-d", classes.toString(), "-cp", String.join(java.io.File.pathSeparator, Stream.concat(Stream.of(System.getProperty("java.class.path")), classpath.stream().map(Path::toString)).toList())));
             for (Map.Entry<String, String> source : sources.entrySet()) {
                 final Path file = src.resolve(source.getKey().replace('.', '/') + ".java");
                 Files.createDirectories(file.getParent());
