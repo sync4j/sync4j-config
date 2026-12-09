@@ -62,7 +62,7 @@ for (Library library : config.libraries()) {
 The `provider` of a location is the type of a `FileProviderFactory` (an interface of sync4j that creates a provider from a configuration). The `ProviderRegistry` knows the factories that are:
 
 - found on the classpath of the program: the ones of sync4j (`local`, the local file system, and `memory`, an empty in memory file system), and the ones of the provider libraries that ship their factory, like [sync4j-pcloud](https://github.com/sync4j/sync4j-pcloud) (`"provider": "pCloud"`),
-- found in the jar files of a directory, `ProviderRegistry.withDefaults(directory)`, which allows to add a provider without rebuilding the program,
+- found in a directory, `ProviderRegistry.withDefaults(directory)`, which allows to add a provider without rebuilding the program (see [Discovery](#discovery)),
 - or registered by hand: `registry.register(factory)`.
 
 ### The configuration of a provider
@@ -82,5 +82,24 @@ A factory declares the class of its configuration (`FileProviderFactory<T>`): a 
 ### Discovery
 
 The factories are discovered with [plugin-loader](https://github.com/fathzer/plugin-loader), see `PluginDiscovery` (it can be used to discover other kinds of plugins). As for `java.util.ServiceLoader`, an implementation is declared in the `META-INF/services/<full name of the interface>` file of its jar and needs a public constructor without argument. An implementation that can't be loaded is logged and ignored: it does not prevent the other ones to be discovered.
+
+#### The plugins of a directory
+
+When a directory is given (`ProviderRegistry.withDefaults(directory)`, `PluginDiscovery.discover(type, directory)`), each **jar** and each **sub folder** of the directory is a plugin, loaded by a class loader of its own. The jars and the sub folders are read in alphabetical order, after the classpath.
+
+```
+plugins/
+├── small-provider.jar          # a plugin that is a single jar
+└── pcloud/                     # a plugin that is a folder: its jars see each other
+    ├── sync4j-pcloud-0.0.3.jar
+    ├── java-core-1.11.0.jar
+    └── okhttp-5.0.0-alpha.14.jar ...
+```
+
+- A plugin can use the classes of the program, and its own. **It does not need the libraries that the program already has** (sync4j, Jackson, ...): the class of the program is used if the plugin has one too.
+- The jars of a sub folder see each other, so the folder can contain the dependencies of the plugin. With Maven, `mvn dependency:copy-dependencies -DoutputDirectory=plugins/pcloud` fills it.
+- The plugins do not see each other: two of them can use different versions of the same library.
+- Only the jars of the folder itself are searched (not the ones of its sub folders). A jar that can't be read is logged and ignored (for a jar of a sub folder, the whole sub folder is ignored, because the plugin would be incomplete), the other plugins are used.
+- A jar that is directly in the directory is alone: its dependencies are not found, unless it contains them (for instance, a jar built with the Maven shade plugin).
 
 If a program is packaged in a single jar (for instance with the Maven shade plugin), the `META-INF/services` files of its dependencies have to be merged (`ServicesResourceTransformer`).
